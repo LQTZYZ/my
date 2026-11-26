@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>课前·课后前后测成绩对比柱状图</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Microsoft YaHei", sans-serif; }
+  body { background: #f4f7fb; padding: 24px; color: #2c3e50; }
+  h1 { text-align: center; font-size: 24px; margin-bottom: 6px; }
+  .sub { text-align: center; color: #7f8c8d; font-size: 13px; margin-bottom: 20px; }
+  .card { max-width: 1000px; margin: 0 auto 20px; background: #fff; border-radius: 12px;
+          box-shadow: 0 2px 10px rgba(0,0,0,.08); padding: 20px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+  th, td { border: 1px solid #e3e8ef; padding: 8px 10px; text-align: center; font-size: 14px; }
+  th { background: #2f5b8f; color: #fff; }
+  input { width: 100%; border: none; outline: none; text-align: center; font-size: 14px; padding: 4px; }
+  input:focus { background: #eaf2fb; }
+  .btn { cursor: pointer; border: none; border-radius: 6px; padding: 9px 18px;
+         font-size: 14px; margin: 6px 6px 0 0; color: #fff; }
+  .btn-add { background: #27ae60; } .btn-del { background: #e74c3c; padding: 4px 10px; font-size: 12px; }
+  .btn-draw { background: #2f5b8f; } .btn-png { background: #8e44ad; }
+  canvas { width: 100%; margin-top: 10px; background: #fff; }
+  .legend { text-align: center; font-size: 14px; margin-top: 8px; }
+  .dot { display: inline-block; width: 12px; height: 12px; border-radius: 2px; margin: 0 4px 0 14px; vertical-align: -1px; }
+</style>
+</head>
+<body>
+<h1>课前 · 课后 前后测成绩对比柱状图</h1>
+<div class="sub">添加维度 → 录入前测/后测分数 → 点击"生成柱状图"</div>
+
+<div class="card">
+  <button class="btn btn-add" onclick="addRow()">＋ 添加维度</button>
+  <button class="btn btn-draw" onclick="drawChart()">生成柱状图</button>
+  <button class="btn btn-png" onclick="exportPNG()">导出PNG图片</button>
+  <table id="dataTable">
+    <thead>
+      <tr><th style="width:40%">维度名称</th><th style="width:22%">前测分数</th>
+          <th style="width:22%">后测分数</th><th style="width:16%">操作</th></tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+</div>
+
+<div class="card">
+  <canvas id="chart" width="960" height="520"></canvas>
+  <div class="legend">
+    <span class="dot" style="background:#5b9bd5"></span>前测平均分
+    <span class="dot" style="background:#ed7d31"></span>后测平均分
+    <span class="dot" style="background:#70ad47"></span>提升值
+  </div>
+</div>
+
+<script>
+let rowCount = 0;
+function addRow(name="", pre="", post=""){
+  rowCount++;
+  const tbody = document.querySelector("#dataTable tbody");
+  const tr = document.createElement("tr");
+  tr.innerHTML = `<td><input type="text" placeholder="如：诚信意识" value="${name}"></td>
+                  <td><input type="number" min="0" max="100" placeholder="0-100" value="${pre}"></td>
+                  <td><input type="number" min="0" max="100" placeholder="0-100" value="${post}"></td>
+                  <td><button class="btn btn-del" onclick="this.closest('tr').remove()">删除</button></td>`;
+  tbody.appendChild(tr);
+}
+// 预置示例维度（可删除修改）
+[["企业家精神",68,85],["诚信意识",72,90],["创新精神",60,82],
+ ["服务地方责任感",65,84],["规范严谨态度",70,88]].forEach(r=>addRow(...r));
+
+function drawChart(){
+  const rows = [...document.querySelectorAll("#dataTable tbody tr")];
+  const data = rows.map(tr=>{
+    const [n,p,q] = tr.querySelectorAll("input");
+    return { name:n.value||"未命名", pre:+p.value||0, post:+q.value||0 };
+  }).filter(d=>d.name);
+  if(!data.length){ alert("请至少填写一个维度"); return; }
+
+  const cv = document.getElementById("chart"), ctx = cv.getContext("2d");
+  const W = cv.width, H = cv.height, L = 60, R = 30, T = 40, B = 70;
+  const plotW = W-L-R, plotH = H-T-B, maxV = 100;
+  ctx.clearRect(0,0,W,H);
+
+  // 坐标轴与网格
+  ctx.strokeStyle="#dfe6ee"; ctx.fillStyle="#666"; ctx.font="12px Microsoft YaHei";
+  for(let v=0; v<=maxV; v+=20){
+    const y = T + plotH - plotH*v/maxV;
+    ctx.beginPath(); ctx.moveTo(L,y); ctx.lineTo(W-R,y); ctx.stroke();
+    ctx.textAlign="right"; ctx.fillText(v, L-8, y+4);
+  }
+  ctx.strokeStyle="#999"; ctx.beginPath();
+  ctx.moveTo(L,T); ctx.lineTo(L,T+plotH); ctx.lineTo(W-R,T+plotH); ctx.stroke();
+
+  const groupW = plotW/data.length, barW = Math.min(34, groupW/4);
+  data.forEach((d,i)=>{
+    const cx = L + groupW*i + groupW/2;
+    const hPre  = plotH*d.pre/maxV,  hPost = plotH*d.post/maxV;
+    const up = d.post - d.pre;
+    const hUp = plotH*Math.abs(up)/maxV;
+
+    // 前测柱
+    ctx.fillStyle="#5b9bd5";
+    ctx.fillRect(cx-barW-6, T+plotH-hPre, barW, hPre);
+    // 后测柱
+    ctx.fillStyle="#ed7d31";
+    ctx.fillRect(cx+6, T+plotH-hPost, barW, hPost);
+    // 提升值柱（绿色，负提升用灰色）
+    ctx.fillStyle = up>=0 ? "#70ad47" : "#95a5a6";
+    ctx.fillRect(cx-barW/2, T+plotH-hUp, barW, hUp);
+
+    // 数值标签
+    ctx.fillStyle="#333"; ctx.textAlign="center"; ctx.font="12px Microsoft YaHei";
+    ctx.fillText(d.pre,  cx-barW-6+barW/2, T+plotH-hPre-5);
+    ctx.fillText(d.post, cx+6+barW/2,      T+plotH-hPost-5);
+    ctx.fillStyle = up>=0 ? "#2e7d32" : "#7f8c8d";
+    ctx.fillText((up>=0?"+":"")+up, cx-barW/2+barW/2, T+plotH-hUp-18 > T ? T+plotH-hUp-18 : T+12);
+
+    // 维度名称（自动换行）
+    ctx.fillStyle="#333"; ctx.font="13px Microsoft YaHei";
+    const name = d.name.length>6 ? d.name.slice(0,6)+"\n"+d.name.slice(6) : d.name;
+    name.split("\n").forEach((line,k)=>ctx.fillText(line, cx, T+plotH+20+k*16));
+  });
+
+  // 标题
+  ctx.fillStyle="#2c3e50"; ctx.font="bold 16px Microsoft YaHei"; ctx.textAlign="center";
+  ctx.fillText("课前·课后前后测成绩对比（含提升值）", W/2, 22);
+}
+function exportPNG(){
+  const cv = document.getElementById("chart");
+  const a = document.createElement("a");
+  a.download = "前后测对比柱状图.png";
+  a.href = cv.toDataURL("image/png");
+  a.click();
+}
+window.onload = drawChart;
+</script>
+</body>
+</html>

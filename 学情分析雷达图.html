@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>《马克思主义基本原理》学情分析雷达图与重难点生成器</title>
+<style>
+  :root{
+    --green:#16a34a; --green-light:rgba(22,163,74,.18);
+    --red:#dc2626;   --red-light:rgba(220,38,38,.15);
+    --ink:#1f2937;   --muted:#6b7280; --bg:#f3f4f6; --card:#ffffff;
+    --accent:#7c2d12;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Microsoft YaHei","PingFang SC",sans-serif;background:var(--bg);color:var(--ink);padding:24px;line-height:1.6}
+  header{max-width:1200px;margin:0 auto 20px;text-align:center}
+  header h1{font-size:24px;color:var(--accent)}
+  header p{color:var(--muted);font-size:13px;margin-top:6px}
+  .wrap{max-width:1200px;margin:0 auto;display:grid;grid-template-columns:minmax(320px,420px) 1fr;gap:20px}
+  @media(max-width:900px){.wrap{grid-template-columns:1fr}}
+  .card{background:var(--card);border-radius:14px;box-shadow:0 2px 10px rgba(0,0,0,.06);padding:20px}
+  .card h2{font-size:17px;border-left:4px solid var(--accent);padding-left:10px;margin-bottom:14px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{padding:7px 6px;border-bottom:1px solid #e5e7eb;text-align:center}
+  th{background:#fafafa;color:#374151;font-weight:600}
+  input[type=text],input[type=number]{width:100%;border:1px solid #d1d5db;border-radius:6px;padding:6px 8px;font-size:13px}
+  input[type=number]{text-align:center}
+  input.cur{border-color:var(--green);color:var(--green);font-weight:600}
+  input.exp{border-color:var(--red);color:var(--red);font-weight:600}
+  .btn{cursor:pointer;border:none;border-radius:8px;padding:9px 16px;font-size:13px;font-weight:600;transition:.2s}
+  .btn-add{background:var(--accent);color:#fff}
+  .btn-del{background:#fee2e2;color:var(--red);padding:4px 10px;border-radius:6px}
+  .btn-green{background:var(--green);color:#fff}
+  .btn-gray{background:#e5e7eb;color:#374151}
+  .toolbar{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+  .legend{display:flex;gap:18px;justify-content:center;font-size:13px;margin-bottom:6px}
+  .dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+  canvas#radar{width:100%;height:auto;display:block}
+  .gapbadge{display:inline-block;min-width:44px;padding:2px 8px;border-radius:999px;font-size:12px;font-weight:700}
+  .g-high{background:#fee2e2;color:#b91c1c}
+  .g-mid{background:#fef3c7;color:#b45309}
+  .g-low{background:#dcfce7;color:#15803d}
+  #report{margin-top:20px}
+  #report h3{font-size:15px;margin:16px 0 8px;color:var(--accent)}
+  #report ul{padding-left:22px;font-size:14px}
+  #report li{margin-bottom:6px}
+  .stat{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px;margin-bottom:10px}
+  .stat div{background:#fafafa;border-radius:10px;padding:10px;text-align:center}
+  .stat b{display:block;font-size:20px}
+  .hint{font-size:12px;color:var(--muted);margin-top:8px}
+  .printonly{display:none}
+  @media print{.toolbar,.btn-del,.no-print{display:none!important}body{background:#fff}}
+</style>
+</head>
+<body>
+<header>
+  <h1>《马克思主义基本原理》学情分析雷达图与教学重难点生成器</h1>
+  <p>适用：兰州城市学院 · 智能制造工程专业（应用型 / 拔尖创新型人才培养）　|　当前值＝学情现状（绿），预期值＝教学目标（红）</p>
+</header>
+
+<div class="wrap">
+  <!-- 左：维度编辑 -->
+  <section class="card no-print">
+    <h2>一、学情维度设置（可自由增删）</h2>
+    <table id="dimTable">
+      <thead><tr><th style="width:34%">维度名称</th><th>当前值(绿)</th><th>预期值(红)</th><th>操作</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    <div class="toolbar">
+      <button class="btn btn-add" onclick="addRow()">＋ 添加维度</button>
+      <button class="btn btn-gray" onclick="loadPreset()">载入预设（马原·智造专业）</button>
+    </div>
+    <p class="hint">取值范围 0–100。建议维度对应知识、能力、价值三类目标达成度。</p>
+  </section>
+
+  <!-- 右：雷达图 -->
+  <section class="card">
+    <h2>二、学情雷达图</h2>
+    <div class="legend">
+      <span><i class="dot" style="background:var(--green)"></i>当前值（学情）</span>
+      <span><i class="dot" style="background:var(--red)"></i>预期值（目标）</span>
+    </div>
+    <canvas id="radar" width="720" height="620"></canvas>
+    <div class="toolbar no-print">
+      <button class="btn btn-green" onclick="buildReport()">▶ 生成重难点分析</button>
+      <button class="btn btn-gray" onclick="exportPNG()">导出图片 PNG</button>
+      <button class="btn btn-gray" onclick="exportJSON()">导出数据 JSON</button>
+      <button class="btn btn-gray" onclick="window.print()">打印报告</button>
+    </div>
+  </section>
+</div>
+
+<!-- 分析报告 -->
+<section class="card" id="report" style="max-width:1200px;margin:20px auto;display:none">
+  <h2>三、基于"当前值—预期值"差距的教学重点与难点分析</h2>
+  <div class="stat" id="statBox"></div>
+  <div id="gapTableBox"></div>
+  <h3>（一）差距总览与等级判定</h3>
+  <ul id="gapList"></ul>
+  <h3>（二）教学重点（差距大且可通过强化训练达成的内容）</h3>
+  <ul id="keyList"></ul>
+  <h3>（三）教学难点（差距大且抽象度高、需转化思维的内容）</h3>
+  <ul id="hardList"></ul>
+  <h3>（四）达标优势区（差距小，可作为迁移支点）</h3>
+  <ul id="goodList"></ul>
+  <h3>（五）教学策略建议</h3>
+  <ul id="stratList"></ul>
+  <p class="hint">判定规则：差距＝预期值−当前值；差距≥25 为"高"，15–24 为"中"，&lt;15 为"低"。重点/难点划分结合维度属性（知识类偏重点、思维与价值类偏难点）自动归类，教师可据实际学情微调。</p>
+</section>
+
+<script>
+/* ---------- 数据 ---------- */
+let dims = [];
+const PRESET = [
+  {name:"马克思主义基本概念与原理识记", cur:70, exp:90, type:"知识"},
+  {name:"唯物辩证法分析工程问题能力", cur:45, exp:85, type:"能力"},
+  {name:"实事求是的工程实践态度",     cur:60, exp:85, type:"能力"},
+  {name:"技术伦理与批判性思维",       cur:40, exp:80, type:"思维"},
+  {name:"劳动观与工匠精神认同",       cur:65, exp:90, type:"价值"},
+  {name:"科技报国的家国情怀",         cur:55, exp:90, type:"价值"}
+];
+function loadPreset(){ dims = PRESET.map(d=>({...d})); renderTable(); draw(); }
+function addRow(name="",cur=50,exp=80,type="知识"){ dims.push({name:name||("维度"+(dims.length+1)),cur:+cur,exp:+exp,type}); renderTable(); draw(); }
+function delRow(i){ dims.splice(i,1); renderTable(); draw(); }
+
+/* ---------- 表格 ---------- */
+function renderTable(){
+  const tb = document.querySelector("#dimTable tbody"); tb.innerHTML="";
+  dims.forEach((d,i)=>{
+    const tr=document.createElement("tr");
+    tr.innerHTML =
+      `<td><input type="text" value="${d.name}" onchange="dims[${i}].name=this.value;draw()"></td>`+
+      `<td><input class="cur" type="number" min="0" max="100" value="${d.cur}" onchange="setVal(${i},'cur',this.value)"></td>`+
+      `<td><input class="exp" type="number" min="0" max="100" value="${d.exp}" onchange="setVal(${i},'exp',this.value)"></td>`+
+      `<td><button class="btn-del" onclick="delRow(${i})">删除</button></td>`;
+    tb.appendChild(tr);
+  });
+}
+function setVal(i,k,v){ v=Math.max(0,Math.min(100,+v||0)); dims[i][k]=v; draw(); }
+
+/* ---------- 雷达图（原生Canvas） ---------- */
+function draw(){
+  const cv=document.getElementById("radar"), ctx=cv.getContext("2d");
+  const W=cv.width,H=cv.height,cx=W/2,cy=H/2+8,R=Math.min(W,H)/2-92;
+  ctx.clearRect(0,0,W,H);
+  const n=dims.length;
+  if(n<3){ ctx.font="16px sans-serif"; ctx.fillStyle="#6b7280"; ctx.textAlign="center";
+           ctx.fillText("请至少设置 3 个维度",cx,cy); return; }
+  const ang=i=>-Math.PI/2+i*2*Math.PI/n;
+  /* 网格 */
+  ctx.strokeStyle="#e5e7eb"; ctx.lineWidth=1;
+  for(let g=1;g<=5;g++){
+    ctx.beginPath();
+    for(let i=0;i<=n;i++){const a=ang(i%n),r=R*g/5;
+      i?ctx.lineTo(cx+r*Math.cos(a),cy+r*Math.sin(a)):ctx.moveTo(cx+r*Math.cos(a),cy+r*Math.sin(a));}
+    ctx.stroke();
+  }
+  ctx.strokeStyle="#d1d5db";
+  for(let i=0;i<n;i++){const a=ang(i);ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+R*Math.cos(a),cy+R*Math.sin(a));ctx.stroke();}
+  /* 刻度值 */
+  ctx.fillStyle="#9ca3af"; ctx.font="11px sans-serif"; ctx.textAlign="left";
+  for(let g=1;g<=5;g++) ctx.fillText(g*20, cx+4, cy-R*g/5+12);
+  /* 多边形绘制函数 */
+  function poly(key,color,fill){
+    ctx.beginPath();
+    dims.forEach((d,i)=>{const a=ang(i),r=R*d[key]/100;
+      i?ctx.lineTo(cx+r*Math.cos(a),cy+r*Math.sin(a)):ctx.moveTo(cx+r*Math.cos(a),cy+r*Math.sin(a));});
+    ctx.closePath();
+    ctx.fillStyle=fill; ctx.fill();
+    ctx.strokeStyle=color; ctx.lineWidth=2.5; ctx.stroke();
+    dims.forEach((d,i)=>{const a=ang(i),r=R*d[key]/100;
+      ctx.beginPath();ctx.arc(cx+r*Math.cos(a),cy+r*Math.sin(a),4.5,0,7);
+      ctx.fillStyle=color;ctx.fill();ctx.strokeStyle="#fff";ctx.lineWidth=1.5;ctx.stroke();});
+  }
+  poly("exp","#dc2626","rgba(220,38,38,.13)");   /* 预期值：红 */
+  poly("cur","#16a34a","rgba(22,163,74,.20)");   /* 当前值：绿 */
+  /* 标签 + 数值 */
+  dims.forEach((d,i)=>{
+    const a=ang(i),lx=cx+(R+34)*Math.cos(a),ly=cy+(R+34)*Math.sin(a);
+    ctx.textAlign = Math.cos(a)>0.25?"left":(Math.cos(a)<-0.25?"right":"center");
+    ctx.fillStyle="#374151"; ctx.font="bold 13px sans-serif";
+    ctx.fillText(d.name, lx, ly);
+    ctx.font="12px sans-serif";
+    ctx.fillStyle="#16a34a"; ctx.fillText("当前 "+d.cur, lx, ly+16);
+    ctx.fillStyle="#dc2626"; ctx.fillText("预期 "+d.exp, lx, ly+31);
+  });
+}
+
+/* ---------- 重难点分析 ---------- */
+function level(g){ return g>=25?["高","g-high"]:(g>=15?["中","g-mid"]:["低","g-low"]); }
+function buildReport(){
+  if(dims.length<3){alert("请先设置至少3个维度");return;}
+  const rows=dims.map(d=>({...d,gap:d.exp-d.cur})).sort((a,b)=>b.gap-a.gap);
+  const avgGap=(rows.reduce((s,r)=>s+r.gap,0)/rows.length).toFixed(1);
+  const maxR=rows[0], minR=rows[rows.length-1];
+  document.getElementById("statBox").innerHTML=
+    `<div><b>${rows.length}</b>分析维度</div>`+
+    `<div><b style="color:#b45309">${avgGap}</b>平均差距(分)</div>`+
+    `<div><b style="color:#b91c1c">${maxR.gap}</b>最大差距：${maxR.name}</div>`+
+    `<div><b style="color:#15803d">${minR.gap}</b>最小差距：${minR.name}</div>`;
+  document.getElementById("gapTableBox").innerHTML=
+    `<table><thead><tr><th>维度</th><th>属性</th><th>当前值</th><th>预期值</th><th>差距</th><th>等级</th></tr></thead><tbody>`+
+    rows.map(r=>{const[l,c]=level(r.gap);
+      return `<tr><td style="text-align:left">${r.name}</td><td>${r.type||"—"}</td><td style="color:#16a34a;font-weight:700">${r.cur}</td><td style="color:#dc2626;font-weight:700">${r.exp}</td><td><b>${r.gap}</b></td><td><span class="gapbadge ${c}">${l}</span></td></tr>`;}).join("")+
+    `</tbody></table>`;
+  document.getElementById("gapList").innerHTML=rows.map(r=>{const[l,c]=level(r.gap);
+    return `<li><b>${r.name}</b>：当前 ${r.cur} → 预期 ${r.exp}，差距 <b>${r.gap}</b> 分（<span class="gapbadge ${c}">${l}</span>）</li>`;}).join("");
+  /* 重点：差距≥15 且属性为知识/能力（可训练达成） */
+  const keys=rows.filter(r=>r.gap>=15&&(r.type==="知识"||r.type==="能力"));
+  /* 难点：差距≥15 且属性为思维/价值，或差距≥25 的任意维度 */
+  const hards=rows.filter(r=>r.gap>=15&&((r.type==="思维"||r.type==="价值")||r.gap>=25));
+  const goods=rows.filter(r=>r.gap<15);
+  document.getElementById("keyList").innerHTML = keys.length? keys.map(r=>
+    `<li><b>${r.name}</b>（差距${r.gap}分）：将其列为课堂主线任务，采用案例教学、项目驱动与随堂测验闭环，确保达成度由 ${r.cur} 提升至 ${r.exp}。</li>`).join("")
+    : `<li>当前无差距≥15分的知识/能力维度，重点可放在综合应用与高阶迁移。</li>`;
+  document.getElementById("hardList").innerHTML = hards.length? hards.map(r=>
+    `<li><b>${r.name}</b>（差距${r.gap}分）：该维度抽象度高、涉及思维范式与价值内化，短期难以量化达成。建议借助智能制造真实工程情境（如算法伦理争议、产线改造矛盾分析）开展议题式教学与反思写作，分阶段螺旋提升。</li>`).join("")
+    : `<li>当前无显著难点维度。</li>`;
+  document.getElementById("goodList").innerHTML = goods.length? goods.map(r=>
+    `<li><b>${r.name}</b>（差距仅${r.gap}分）：学情基础好，可作为新知迁移的"锚点"，课堂上压缩讲授时间，转为学生展示与互评。</li>`).join("")
+    : `<li>各维度均存在一定差距，建议整体放慢进度、增加形成性评价频次。</li>`;
+  const top=rows.slice(0,2).map(r=>r.name).join("、");
+  document.getElementById("stratList").innerHTML=
+    `<li>资源倾斜：将约 60% 课内探究时间投向差距最大的"${top}"，配套课前微课预习与课后拓展工单。</li>`+
+    `<li>评价对齐：把预期值直接转化为 rubric 评分等级，每次作业后回填"当前值"，用本页面雷达图动态追踪收敛趋势。</li>`+
+    `<li>分层教学：对差距≥25分维度设置基础组与挑战组双轨任务，兼顾应用型底线与拔尖创新型上限。</li>`+
+    `<li>思政融合：价值类维度的提升依托专业史与大国工匠案例，避免说教化，实现知识传授与价值引领同频。</li>`;
+  const rp=document.getElementById("report"); rp.style.display="block";
+  rp.scrollIntoView({behavior:"smooth"});
+}
+
+/* ---------- 导出 ---------- */
+function exportPNG(){
+  const a=document.createElement("a");
+  a.download="学情分析雷达图.png";
+  a.href=document.getElementById("radar").toDataURL("image/png");
+  a.click();
+}
+function exportJSON(){
+  const blob=new Blob([JSON.stringify(dims,null,2)],{type:"application/json"});
+  const a=document.createElement("a");
+  a.download="学情数据.json"; a.href=URL.createObjectURL(blob); a.click();
+}
+
+/* 初始化 */
+loadPreset();
+</script>
+</body>
+</html>
